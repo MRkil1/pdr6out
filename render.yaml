@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: pdr6
+    runtime: node
+    plan: free
+    buildCommand: ""
+    startCommand: node Server/server.js
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: 20

@@ -1,0 +1,22 @@
+{
+  "name": "pdr6-server",
+  "version": "1.0.0",
+  "description": "pdr6 web interface + payload patcher for a self-contained PS4 direct PKG installer",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "ps4",
+    "pkg",
+    "bgft",
+    "payload",
+    "goldhen"
+  ],
+  "author": "",
+  "license": "MIT",
+  "engines": {
+    "node": ">=14"
+  },
+  "dependencies": {}
+}

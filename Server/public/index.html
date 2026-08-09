@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>pdr6 — Direct PKG Installer</title>
+  <style>
+    :root {
+      --bg: #0f1220;
+      --panel: #171a2b;
+      --border: #262b45;
+      --text: #e7e9f4;
+      --muted: #8a90b0;
+      --accent: #4f7cff;
+      --accent2: #2f55c9;
+      --ok: #35c47c;
+      --err: #ff5c74;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 560px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+    }
+    h1 {
+      margin: 0 0 4px;
+      font-size: 22px;
+      letter-spacing: .3px;
+    }
+    h1 .badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      padding: 2px 8px;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+    p.sub {
+      margin: 0 0 24px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin: 16px 0 6px;
+    }
+    input {
+      width: 100%;
+      background: #10132a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+    input::placeholder { color: #565d80; }
+    .row {
+      display: flex;
+      gap: 12px;
+    }
+    .row > div { flex: 1; }
+    .hint { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+    .actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 26px;
+    }
+    button {
+      flex: 1;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: filter .15s, transform .05s;
+    }
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    #installBtn {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+    }
+    #installBtn:not(:disabled):hover { filter: brightness(1.12); }
+    #pingBtn {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    #pingBtn:not(:disabled):hover { border-color: var(--accent); color: var(--accent); }
+    #status {
+      margin-top: 22px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.5;
+      display: none;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    #status.ok { display: block; background: rgba(53,196,124,.12); border: 1px solid rgba(53,196,124,.4); color: var(--ok); }
+    #status.err { display: block; background: rgba(255,92,116,.12); border: 1px solid rgba(255,92,116,.4); color: var(--err); }
+    #status.info { display: block; background: rgba(79,124,255,.1); border: 1px solid rgba(79,124,255,.35); color: var(--accent); }
+    .foot {
+      margin-top: 22px;
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .foot code {
+      background: #10132a;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>pdr6 <span class="badge">Direct PKG Installer</span></h1>
+    <p class="sub">Paste a direct .pkg link, then hit Install. This page (running in the PS4 browser) patches the self-contained payload with your URL and delivers it straight to GoldHEN&apos;s BinLoader on <b>127.0.0.1:9090</b>. The console then installs the package by itself.</p>
+
+    <label for="url">PKG direct URL</label>
+    <input id="url" type="text" placeholder="http://example.com/game.pkg" autocomplete="off" spellcheck="false">
+    <div class="hint">The PS4 will download this file itself (Direct Download Mode).</div>
+
+    <div class="row">
+      <div>
+        <label for="name">Title (optional)</label>
+        <input id="name" type="text" placeholder="auto from URL" autocomplete="off" spellcheck="false">
+      </div>
+      <div>
+        <label for="id">Content ID (optional)</label>
+        <input id="id" type="text" placeholder="CUSA00000" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="size">Size bytes (optional)</label>
+        <input id="size" type="text" placeholder="auto via HEAD" autocomplete="off" spellcheck="false">
+      </div>
+      <div>
+        <label for="pkgType">Package type</label>
+        <input id="pkgType" type="text" value="PS4GD" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="installBtn">Install</button>
+      <button id="pingBtn">Check BinLoader</button>
+    </div>
+
+    <div id="status"></div>
+
+    <div class="foot">
+      Requires <b>GoldHEN</b> with its BinLoader (Payload) server enabled (port <code>9090</code>).<br>
+      Open this page <b>from the PS4 browser</b> — the PS4 must receive the payload on <code>127.0.0.1</code>, because GoldHEN only listens on the console loopback.<br>
+      On the console the payload stores its config in <code>/data/pdr6/config.json</code> and opens a loopback service on <code>127.0.0.1:9091</code>.
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const statusEl = $('status');
+    const BINLOADER = 'http://127.0.0.1:9090';
+
+    function showStatus(kind, text) {
+      statusEl.className = kind;
+      statusEl.textContent = text;
+    }
+
+    function utf8decode(buf) {
+      let out = '';
+      const bytes = new Uint8Array(buf);
+      for (let i = 0; i < bytes.length; i++) out += String.fromCharCode(bytes[i]);
+      return out;
+    }
+
+    // JSON request via XMLHttpRequest (the PS4 browser predates reliable fetch()).
+    function xhrJson(method, url, body) {
+      return new Promise((resolve) => {
+        const x = new XMLHttpRequest();
+        x.open(method, url);
+        x.timeout = 15000;
+        if (body) x.setRequestHeader('Content-Type', 'application/json');
+        x.onreadystatechange = () => {
+          if (x.readyState !== 4) return;
+          let data = null;
+          try { data = JSON.parse(x.responseText); } catch { /* ignore */ }
+          resolve({ status: x.status, data });
+        };
+        x.onerror = () => resolve({ status: 0, data: null });
+        x.ontimeout = () => resolve({ status: 0, data: null });
+        x.send(body ? JSON.stringify(body) : null);
+      });
+    }
+
+    // Ask the pdr6 server for the patched payload.bin (raw bytes).
+    function fetchPatchedPayload(cfg) {
+      return new Promise((resolve) => {
+        const x = new XMLHttpRequest();
+        x.open('POST', '/api/payload');
+        x.responseType = 'arraybuffer';
+        x.timeout = 20000;
+        x.setRequestHeader('Content-Type', 'application/json');
+        x.onreadystatechange = () => {
+          if (x.readyState !== 4) return;
+          let warnings = [];
+          try {
+            const meta = JSON.parse(utf8decode(Buffer_b64(x.getResponseHeader('X-Pdr6-Meta'))));
+            warnings = meta.warnings || [];
+          } catch { /* no meta / not json */ }
+          if (x.status >= 200 && x.status < 300) {
+            resolve({ ok: true, buffer: x.response, warnings });
+            return;
+          }
+          let msg = 'HTTP ' + x.status;
+          try { msg = JSON.parse(utf8decode(x.response)).message || msg; } catch { /* ignore */ }
+          resolve({ ok: false, message: msg, warnings });
+        };
+        x.onerror = () => resolve({ ok: false, message: 'cannot reach the pdr6 server' });
+        x.ontimeout = () => resolve({ ok: false, message: 'timeout contacting the pdr6 server' });
+        x.send(JSON.stringify(cfg));
+      });
+    }
+
+    // Decode a base64 header without depending on the (old) PS4 webkit's atob.
+    function Buffer_b64(str) {
+      if (!str) return '';
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+      let out = '';
+      for (let i = 0; i < str.length; i += 4) {
+        const a = chars.indexOf(str[i]);
+        const b = chars.indexOf(str[i + 1]);
+        const c = chars.indexOf(str[i + 2]);
+        const d = chars.indexOf(str[i + 3]);
+        out += String.fromCharCode((a << 2) | (b >> 4));
+        if (c !== -1) out += String.fromCharCode(((b & 15) << 4) | (c >> 2));
+        if (d !== -1) out += String.fromCharCode(((c & 3) << 6) | d);
+      }
+      return out;
+    }
+
+    // Deliver the raw payload bytes to GoldHEN BinLoader on the PS4 loopback.
+    function deliverToBinLoader(buffer) {
+      return new Promise((resolve) => {
+        const x = new XMLHttpRequest();
+        x.open('POST', BINLOADER);
+        x.timeout = 30000;
+        x.onreadystatechange = () => {
+          if (x.readyState !== 4) return;
+          resolve({ ok: x.status >= 200 && x.status < 300, status: x.status });
+        };
+        x.onerror = () => resolve({
+          ok: false,
+          status: 0,
+          message: 'cannot reach BinLoader on 127.0.0.1:9090 — is this page open in the PS4 browser?',
+        });
+        x.ontimeout = () => resolve({
+          ok: false,
+          status: 0,
+          message: 'timeout contacting BinLoader on 127.0.0.1:9090',
+        });
+        x.send(buffer);
+      });
+    }
+
+    function collect() {
+      return {
+        url: $('url').value.trim(),
+        name: $('name').value.trim(),
+        id: $('id').value.trim(),
+        size: $('size').value.trim(),
+        pkgType: $('pkgType').value.trim(),
+      };
+    }
+
+    $('pingBtn').addEventListener('click', async () => {
+      $('pingBtn').disabled = true;
+      $('pingBtn').textContent = 'Checking...';
+      showStatus('info', 'Probing BinLoader at 127.0.0.1:9090/status ...');
+      try {
+        const r = await xhrJson('POST', BINLOADER + '/status');
+        if (r.status === 200 && r.data && r.data.status) {
+          showStatus('ok', 'BinLoader is online: ' + r.data.status);
+        } else {
+          showStatus('err', 'BinLoader not reachable. Open this page from the PS4 browser and make sure GoldHEN has the BinLoader (payload) server enabled on 9090.');
+        }
+      } catch (e) {
+        showStatus('err', 'Error: ' + e.message);
+      } finally {
+        $('pingBtn').disabled = false;
+        $('pingBtn').textContent = 'Check BinLoader';
+      }
+    });
+
+    $('installBtn').addEventListener('click', async () => {
+      const cfg = collect();
+      if (!cfg.url) { showStatus('err', 'Paste a PKG URL.'); return; }
+
+      $('installBtn').disabled = true;
+      $('installBtn').textContent = 'Patching...';
+      showStatus('info', 'Asking the pdr6 server to embed the URL into payload.bin ...');
+
+      let bin;
+      let warnings = [];
+      try {
+        const r = await fetchPatchedPayload(cfg);
+        if (!r.ok) { showStatus('err', r.message); return; }
+        bin = r.buffer;
+        warnings = r.warnings || [];
+      } finally {
+        // keep button locked until delivery finishes
+      }
+
+      if (warnings.length) {
+        showStatus('info', warnings.join('\n'));
+      }
+
+      $('installBtn').textContent = 'Delivering to 127.0.0.1:9090...';
+      showStatus('info', 'Payload ready (' + (bin.byteLength || 0) + ' bytes). Delivering to GoldHEN BinLoader at 127.0.0.1:9090 ...' + (warnings.length ? '\n\n' + warnings.join('\n') : ''));
+
+      try {
+        const d = await deliverToBinLoader(bin);
+        if (!d.ok) {
+          showStatus('err', d.message || ('BinLoader rejected the payload (HTTP ' + d.status + ').'));
+          return;
+        }
+        showStatus('ok', 'Payload delivered to GoldHEN (' + (bin.byteLength || 0) + ' bytes).\nThe PS4 will now download and install the package by itself.');
+      } catch (e) {
+        showStatus('err', 'Error: ' + e.message);
+      } finally {
+        $('installBtn').disabled = false;
+        $('installBtn').textContent = 'Install';
+      }
+    });
+  </script>
+</body>
+</html>
